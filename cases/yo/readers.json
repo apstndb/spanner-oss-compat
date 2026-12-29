@@ -1,0 +1,141 @@
+[
+  {
+    "case": "items",
+    "table": "Items",
+    "index": "ItemsByItemId",
+    "columns": [
+      "ParentId",
+      "ItemId",
+      "ItemId"
+    ],
+    "duplicates": [
+      "ItemId"
+    ],
+    "input_sha256": "4ee7942c8ceb56ee1f4ccde8cd12a883b60d35acf3afeb054e0883384a3ff981",
+    "snippet_sha256": "27c81500feb052e09c91efb9bcaa782a2aa503a4f3e51d4039b50aa4fda1c082"
+  },
+  {
+    "case": "items-control",
+    "table": "Items",
+    "index": "ItemsByItemId",
+    "columns": [
+      "ParentId",
+      "ItemId"
+    ],
+    "duplicates": [],
+    "input_sha256": "c5574d8c04194be46e5aef03964fcd922a878cdf40c2a274ff924571266e88cc",
+    "snippet_sha256": "e6799caa5e2a2773a9e2cfaf0d154a86a52d21055c4e772332719d14df441043"
+  },
+  {
+    "case": "big-2",
+    "table": "BigT",
+    "index": "BigByK",
+    "columns": [
+      "Id",
+      "K"
+    ],
+    "duplicates": [],
+    "input_sha256": "9218b7473dea70d09999931b7cb554a4a42689cb9a1ac70495d7c3489322897e",
+    "snippet_sha256": "394a1f4f704a01e3bf41893857f981a2d881067f8c25cfd5e66ff4469c17a641"
+  },
+  {
+    "case": "big-1",
+    "table": "BigT",
+    "index": "BigByK",
+    "columns": [
+      "Id",
+      "K",
+      "V"
+    ],
+    "duplicates": [],
+    "input_sha256": "fee43adf392515269c32ef0437263808fe7fee09acfe5213bfd8f47e8ee231da",
+    "snippet_sha256": "a987995d6531a666e0661f8012c07ba68c5a20bbfb2dd68cddefcfc11b402f63"
+  },
+  {
+    "case": "big-pk",
+    "table": "BigT",
+    "index": "BigByK",
+    "columns": [
+      "Id",
+      "K",
+      "Id",
+      "V"
+    ],
+    "duplicates": [
+      "Id"
+    ],
+    "input_sha256": "2956178d4a3d76dd58cc1adbffd5e1cb8b7943df4536c3e3c56af5b5466a30ca",
+    "snippet_sha256": "224646d8360600fcd41663e4111042ad3e1d44eeeefb01a58192215e043f765b"
+  },
+  {
+    "case": "big-nullable",
+    "table": "BigT",
+    "index": "BigByK",
+    "columns": [
+      "Id",
+      "K",
+      "V"
+    ],
+    "duplicates": [],
+    "input_sha256": "fc3248e227d2d9c59d6bafa51ec737f99389ad6e9d33d18d620d055cebdd29ad",
+    "snippet_sha256": "a987995d6531a666e0661f8012c07ba68c5a20bbfb2dd68cddefcfc11b402f63"
+  },
+  {
+    "case": "schema-2",
+    "table": "Visit",
+    "index": "ByTenantTick",
+    "columns": [
+      "Id",
+      "Tenant",
+      "Tick"
+    ],
+    "duplicates": [],
+    "input_sha256": "bff8d51b7db5a0430b8ec0afd45a8ec41d3eebea6b66e1075b6525515ece627e",
+    "snippet_sha256": "3b595c7e87c3aa4c8fd239477eb8f05a571e013e552b4a655ed3cf745ab68429"
+  },
+  {
+    "case": "schema-1",
+    "table": "Visit",
+    "index": "ByTenantTick",
+    "columns": [
+      "Id",
+      "Tenant",
+      "Tick",
+      "Score"
+    ],
+    "duplicates": [],
+    "input_sha256": "48af6f70de50b8454d650311a46ec377886623bc645f90010809be1334c91f6a",
+    "snippet_sha256": "012e4eeee2e4bb749499decc1a54a07d271728c735acaa7ea6ca36e8bba9cbba"
+  },
+  {
+    "case": "schema-pk",
+    "table": "Visit",
+    "index": "ByTenantTick",
+    "columns": [
+      "Id",
+      "Tenant",
+      "Tick",
+      "Id",
+      "Score"
+    ],
+    "duplicates": [
+      "Id"
+    ],
+    "input_sha256": "2902b1d0684c245422743456786f3a85e4ee448f22d4f1ba85912569caa81046",
+    "snippet_sha256": "c325df6578d148dd335f4a6f5a7283f54c8c2ac661e2f9695fd467590188acce"
+  },
+  {
+    "case": "schema-nullable",
+    "table": "Visit",
+    "index": "ByTenantTick",
+    "columns": [
+      "Id",
+      "Tenant",
+      "Tick",
+      "Score"
+    ],
+    "duplicates": [],
+    "input_sha256": "5b99b997d59d626db7b296edf4e30aeb90746498c8beeef018a9fad571601e48",
+    "snippet_sha256": "012e4eeee2e4bb749499decc1a54a07d271728c735acaa7ea6ca36e8bba9cbba"
+  }
+]

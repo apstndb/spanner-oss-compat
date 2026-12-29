@@ -1,0 +1,761 @@
+{
+  "commits": [
+    "75191a250b5f7726179b8144639913b2daaa6da7",
+    "88419d897d20ccbe733ba3c5222ef7d3a1ee836d"
+  ],
+  "suite_sha256": "b4a92b262872c3f6ce4fa16371d56b9d661da387d8197b8cb61b0bd41795429d",
+  "cases": {
+    "identity": [
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "c542a4e62908cbee20e988051de8b0b6c8da12dac6897f8aafc6cfe2c1299938",
+          "exit": 0
+        }
+      },
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "c542a4e62908cbee20e988051de8b0b6c8da12dac6897f8aafc6cfe2c1299938",
+          "exit": 0
+        }
+      }
+    ],
+    "index": [
+      {
+        "parse": {
+          "status": "empty",
+          "nodes": 0,
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "exit": 0
+        }
+      },
+      {
+        "parse": {
+          "status": "empty",
+          "nodes": 0,
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "exit": 0
+        }
+      }
+    ],
+    "alter-stamp": [
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword ON"
+        }
+      },
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword ON"
+        }
+      }
+    ],
+    "drop-stamp-update": [
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword ON"
+        }
+      },
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword ON"
+        }
+      }
+    ],
+    "parent": [
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword INTERLEAVE"
+        }
+      },
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword INTERLEAVE"
+        }
+      }
+    ],
+    "interleave": [
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword INTERLEAVE"
+        }
+      },
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword INTERLEAVE"
+        }
+      }
+    ],
+    "qualified-interleave": [
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword INTERLEAVE"
+        }
+      },
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword INTERLEAVE"
+        }
+      }
+    ],
+    "one": [
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "5afc1c8411858e9586b8141aea84dc06022324b05904bd86de45d8502f87130d",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "ok",
+          "types": [
+            "INT64"
+          ],
+          "sha256": "a57e926f9bbffe0073bb2f7be44291bc108b7cb48ffc7bd8be7992d8453fe81f",
+          "exit": 0
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "illegal character U+003F"
+        }
+      },
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "5afc1c8411858e9586b8141aea84dc06022324b05904bd86de45d8502f87130d",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "ok",
+          "types": [
+            "INT64"
+          ],
+          "sha256": "a57e926f9bbffe0073bb2f7be44291bc108b7cb48ffc7bd8be7992d8453fe81f",
+          "exit": 0
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "illegal character U+003F"
+        }
+      }
+    ],
+    "alias": [
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "4f03289dee42c86f2adbafe4ef145fb4816f5f37025c435bbb54bb1f13dd05f1",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "ok",
+          "types": [
+            "INT64"
+          ],
+          "sha256": "0539f22ba0bbf129efedafe884372fe1a0af0cbf39940db6b8d7e570b43e91ee",
+          "exit": 0
+        },
+        "generate": {
+          "status": "ok",
+          "sha256": "b5d3051030744f6f560b3f796320ee4d466a45124b1be5d1b4dc46c43ea78ce3",
+          "exit": 0
+        }
+      },
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "4f03289dee42c86f2adbafe4ef145fb4816f5f37025c435bbb54bb1f13dd05f1",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "ok",
+          "types": [
+            "INT64"
+          ],
+          "sha256": "0539f22ba0bbf129efedafe884372fe1a0af0cbf39940db6b8d7e570b43e91ee",
+          "exit": 0
+        },
+        "generate": {
+          "status": "ok",
+          "sha256": "b5d3051030744f6f560b3f796320ee4d466a45124b1be5d1b4dc46c43ea78ce3",
+          "exit": 0
+        }
+      }
+    ],
+    "by-id": [
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "ad498fa5285e2d717e89eb46ae0153a106610d7a59cc03b38e33324f6340c090",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "ok",
+          "types": [
+            "INT64",
+            "STRING"
+          ],
+          "sha256": "dd464124ef7e254108279de9dad553d3de380c9545a6688a328d2e3f8f6210fb",
+          "exit": 0
+        },
+        "generate": {
+          "status": "ok",
+          "sha256": "fd4be344089cc380ed4dfb5cbc1a65a22dd412469de9186baef37cbf343acf7b",
+          "exit": 0
+        }
+      },
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "ad498fa5285e2d717e89eb46ae0153a106610d7a59cc03b38e33324f6340c090",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "ok",
+          "types": [
+            "INT64",
+            "STRING"
+          ],
+          "sha256": "dd464124ef7e254108279de9dad553d3de380c9545a6688a328d2e3f8f6210fb",
+          "exit": 0
+        },
+        "generate": {
+          "status": "ok",
+          "sha256": "fd4be344089cc380ed4dfb5cbc1a65a22dd412469de9186baef37cbf343acf7b",
+          "exit": 0
+        }
+      }
+    ],
+    "reserved-star": [
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "891ec12a4a2b5871ee6cf8578022e113c17c48744462fb04344b1476cf2b2e1b",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "ok",
+          "types": [
+            "INT64",
+            "STRING"
+          ],
+          "sha256": "467b1ee4e7496c8c0beadb90e1677d3173b579ec8c046de7702085fc3f99ea3f",
+          "exit": 0
+        },
+        "generate": {
+          "status": "string-for-column",
+          "sha256": "7fdda573ce64ff0e8ee77be3eb60a9a2318403b875427ba32d2c8476ed6162f9",
+          "exit": 0
+        }
+      },
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "891ec12a4a2b5871ee6cf8578022e113c17c48744462fb04344b1476cf2b2e1b",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "ok",
+          "types": [
+            "INT64",
+            "STRING"
+          ],
+          "sha256": "467b1ee4e7496c8c0beadb90e1677d3173b579ec8c046de7702085fc3f99ea3f",
+          "exit": 0
+        },
+        "generate": {
+          "status": "ok",
+          "sha256": "fe452e2d2c01ca391f50904bc44848f82cb10f6146837e9932fe84fc29359c84",
+          "exit": 0
+        }
+      }
+    ],
+    "reserved-explicit": [
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "8043fffea36e8116707295df3358f7464ce527d0c61860afb08788fa0ae17f2b",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "ok",
+          "types": [
+            "INT64",
+            "STRING"
+          ],
+          "sha256": "467b1ee4e7496c8c0beadb90e1677d3173b579ec8c046de7702085fc3f99ea3f",
+          "exit": 0
+        },
+        "generate": {
+          "status": "ok",
+          "sha256": "fe452e2d2c01ca391f50904bc44848f82cb10f6146837e9932fe84fc29359c84",
+          "exit": 0
+        }
+      },
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "8043fffea36e8116707295df3358f7464ce527d0c61860afb08788fa0ae17f2b",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "ok",
+          "types": [
+            "INT64",
+            "STRING"
+          ],
+          "sha256": "467b1ee4e7496c8c0beadb90e1677d3173b579ec8c046de7702085fc3f99ea3f",
+          "exit": 0
+        },
+        "generate": {
+          "status": "ok",
+          "sha256": "fe452e2d2c01ca391f50904bc44848f82cb10f6146837e9932fe84fc29359c84",
+          "exit": 0
+        }
+      }
+    ],
+    "catalog-star": [
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "edc827b618da052557151fb9ed44cf8dfda6d26b478459882749138f956fee57",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "ok",
+          "types": [
+            "STRING",
+            "STRING",
+            "STRING",
+            "BOOL"
+          ],
+          "sha256": "b6123f26d97549c048ee65bf57bf043bf086c6f9710c3593800ae932255a49f2",
+          "exit": 0
+        },
+        "generate": {
+          "status": "string-for-column",
+          "sha256": "74b98847696854a515dba3e365c9229534cf2e908ec3b24a515467696424b2f7",
+          "exit": 0
+        }
+      },
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "edc827b618da052557151fb9ed44cf8dfda6d26b478459882749138f956fee57",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "ok",
+          "types": [
+            "STRING",
+            "STRING",
+            "STRING",
+            "BOOL"
+          ],
+          "sha256": "b6123f26d97549c048ee65bf57bf043bf086c6f9710c3593800ae932255a49f2",
+          "exit": 0
+        },
+        "generate": {
+          "status": "ok",
+          "sha256": "ba39fc75293af9b08a747292ec55ec59c9675363d17b6565ccecc6b57412d08e",
+          "exit": 0
+        }
+      }
+    ],
+    "unnest-star": [
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "b15b0e4556b113a8c2e4d59d86e3085fb9ae16e44603044222235b7f623ba3b1",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "shape-diff",
+          "types": [
+            "STRUCT<INT64,STRING>"
+          ],
+          "sha256": "cca1fc0ad900d9ada965e7264803394c32da51017e6e1d8491ca459a1ff01401",
+          "exit": 0
+        },
+        "generate": {
+          "status": "ok",
+          "sha256": "a64f5292fb67436c9e40df9db70934715295dcba24e2fc6e7f4af952a478efce",
+          "exit": 0
+        }
+      },
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "b15b0e4556b113a8c2e4d59d86e3085fb9ae16e44603044222235b7f623ba3b1",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "shape-diff",
+          "types": [
+            "STRUCT<INT64,STRING>"
+          ],
+          "sha256": "cca1fc0ad900d9ada965e7264803394c32da51017e6e1d8491ca459a1ff01401",
+          "exit": 0
+        },
+        "generate": {
+          "status": "ok",
+          "sha256": "dad489e9c84986959bd660f3231fc32a4463896a262071407ad14f5aaea04ead",
+          "exit": 0
+        }
+      }
+    ],
+    "unnest-explicit": [
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "ec8dc94e656cb296ae4090e7257a5bcbf89f11f9b8228af4c2560340ce6543fe",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "unknown column \"x\""
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "unknown column \"x\""
+        }
+      },
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "ec8dc94e656cb296ae4090e7257a5bcbf89f11f9b8228af4c2560340ce6543fe",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "unknown column \"x\""
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "unknown column \"x\""
+        }
+      }
+    ],
+    "struct-array": [
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "a32b4319753d03ecfbc7963d1cd519ed05a724caf790caaf35f40db1fb466032",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "shape-diff",
+          "types": [
+            "ARRAY<INT64>"
+          ],
+          "sha256": "f36fb79963dfb20d922d564f12d9914452f3f6e3c00e302196e484d17a2d8920",
+          "exit": 0
+        },
+        "generate": {
+          "status": "ok",
+          "sha256": "96e1e226c61df4692b3847216e26bb8c6c83047faf762a7ca4ea99d998b16e4f",
+          "exit": 0
+        }
+      },
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "a32b4319753d03ecfbc7963d1cd519ed05a724caf790caaf35f40db1fb466032",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "shape-diff",
+          "types": [
+            "ARRAY<INT64>"
+          ],
+          "sha256": "f36fb79963dfb20d922d564f12d9914452f3f6e3c00e302196e484d17a2d8920",
+          "exit": 0
+        },
+        "generate": {
+          "status": "ok",
+          "sha256": "96e1e226c61df4692b3847216e26bb8c6c83047faf762a7ca4ea99d998b16e4f",
+          "exit": 0
+        }
+      }
+    ],
+    "pipe": [
+      {
+        "parse": {
+          "status": "empty",
+          "nodes": 0,
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "no queries contained in paths"
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "no queries contained in paths"
+        }
+      },
+      {
+        "parse": {
+          "status": "empty",
+          "nodes": 0,
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "no queries contained in paths"
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "no queries contained in paths"
+        }
+      }
+    ],
+    "function-hint": [
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got \"@\""
+        },
+        "analyze": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got \"@\""
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got \"@\""
+        }
+      },
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got \"@\""
+        },
+        "analyze": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got \"@\""
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got \"@\""
+        }
+      }
+    ],
+    "in-hint": [
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "Unexpected \"@\""
+        },
+        "analyze": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "Unexpected \"@\""
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "Unexpected \"@\""
+        }
+      },
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "Unexpected \"@\""
+        },
+        "analyze": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "Unexpected \"@\""
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "Unexpected \"@\""
+        }
+      }
+    ],
+    "graph-table": [
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword MATCH"
+        },
+        "analyze": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword MATCH"
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword MATCH"
+        }
+      },
+      {
+        "parse": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword MATCH"
+        },
+        "analyze": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword MATCH"
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "got keyword MATCH"
+        }
+      }
+    ],
+    "star-except": [
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "5c4b1136280caa584ea1a3187e9ff98ad21cc2a8b9924746f7d932ed0173180b",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "shape-diff",
+          "types": [
+            "?"
+          ],
+          "sha256": "da4603ddb12959016cfe8f97d76cd831297ae2183a7dc72fe5d865d3086a8776",
+          "exit": 0
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "illegal character U+003F"
+        }
+      },
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "5c4b1136280caa584ea1a3187e9ff98ad21cc2a8b9924746f7d932ed0173180b",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "shape-diff",
+          "types": [
+            "?"
+          ],
+          "sha256": "da4603ddb12959016cfe8f97d76cd831297ae2183a7dc72fe5d865d3086a8776",
+          "exit": 0
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "illegal character U+003F"
+        }
+      }
+    ],
+    "star-replace": [
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "a6c3036c6fe9aaa3d3e70cd892b794c9656248f85d1094b2df5bd34a03cb0598",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "shape-diff",
+          "types": [
+            "?"
+          ],
+          "sha256": "da4603ddb12959016cfe8f97d76cd831297ae2183a7dc72fe5d865d3086a8776",
+          "exit": 0
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "illegal character U+003F"
+        }
+      },
+      {
+        "parse": {
+          "status": "ok",
+          "nodes": 1,
+          "sha256": "a6c3036c6fe9aaa3d3e70cd892b794c9656248f85d1094b2df5bd34a03cb0598",
+          "exit": 0
+        },
+        "analyze": {
+          "status": "shape-diff",
+          "types": [
+            "?"
+          ],
+          "sha256": "da4603ddb12959016cfe8f97d76cd831297ae2183a7dc72fe5d865d3086a8776",
+          "exit": 0
+        },
+        "generate": {
+          "status": "error",
+          "exit": 1,
+          "diagnostic": "illegal character U+003F"
+        }
+      }
+    ]
+  }
+}
