@@ -13,6 +13,30 @@ class BaselineTests(unittest.TestCase):
     def test_published_case_index(self):
         self.assertEqual(Path("cases/README.md").read_text(), matrix())
 
+    def test_parser_only_controls(self):
+        rows = json.loads(Path("cases/parser.json").read_bytes())["cases"]
+        originals = json.loads((FIXTURES / "cases.json").read_bytes())["cases"]
+        membership = json.loads(Path("cases/membership.json").read_bytes())["cases"]
+        combined = originals + [c for c in membership if c["id"] != "in-hint"] + rows
+        self.assertEqual(len({c["id"] for c in combined}), 203)
+        self.assertEqual(len({c["sql"].strip() for c in combined}), 203)
+        for row in rows:
+            with self.subTest(case=row["id"]):
+                self.assertRegex(row["id"], r"^[a-z][a-z0-9-]+$")
+                self.assertTrue(row["sql"].strip())
+                self.assertRegex(row["source"], r"^(?:(issues|pull)/[0-9]+|https://[^ ]+)$")
+                self.assertEqual(bool(row.get("error")), row["memefish"] in {"reject", "reparse"})
+                self.assertEqual(bool(row.get("rendered")), row["memefish"] not in {"ok", "reject"})
+                if "release_error" in row:
+                    self.assertEqual(row["memefish"], "ok")
+                    self.assertTrue(row["release_error"].startswith("syntax error:"))
+                if row["zetajones"] == "reject":
+                    self.assertTrue(row["zetajones_error"])
+        self.assertEqual(sum(c["memefish"] == "reject" for c in rows), 67)
+        self.assertEqual(sum("release_error" in c for c in rows), 7)
+        self.assertEqual(sum("zetajones_error" in c for c in rows), 14)
+        self.assertEqual(sum(c["zetajones"] == "reject" for c in rows), 11)
+
     def test_diagnostic_is_required(self):
         want = {"generate": {"status": "error", "exit": 1, "diagnostic": "U+003F"}}
         self.assertTrue(matches({"generate": {"status": "error", "exit": 1,

@@ -126,6 +126,9 @@ func testSQLC(t *testing.T, ctx context.Context, name string, omni bool) {
 	t.Run("generated", func(t *testing.T) {
 		generated(t, ctx, db, id, nullID)
 	})
+	t.Run("membership", func(t *testing.T) {
+		testMembership(t, ctx, c, db)
+	})
 }
 
 func nativeQuery(t *testing.T, ctx context.Context, c *spanner.Client, tc sqlCase, id int64, omni bool) {

@@ -12,6 +12,7 @@ import tempfile
 
 FIXTURES = Path("cases/sqlc")
 BIN = Path(".tmp/bin")
+MEMBERSHIP = Path("cases/membership.json")
 
 
 def digest(data):
@@ -113,6 +114,10 @@ def probe(exe, case, schemas, directory):
         files = {p.name: p.read_text(encoding="utf-8") for p in (directory / "gen").glob("*.go")}
         src = files.get("query.sql.go", "")
         r["status"] = reader_status(src, case.get("check_quote", False))
+        if "sqlc" in case:
+            # DESIGN.md, Upstream constraints & workarounds. The inferred
+            # BOOL shape alone misses a non-nullable scan destination.
+            r.update(reader=reader_type(src), preserves_sql=f"const probe = `{query}\n`" in src)
         # Normalize only the version banner when hashing generated sources.
         normalized = {k: re.sub(r"^//   sqlc .*$", "//   sqlc CHECK", v, flags=re.M)
                       for k, v in files.items()}
@@ -136,6 +141,63 @@ def matches(observed, expected):
     return True
 
 
+def reader_type(src):
+    signature = re.search(r"func \(q \*Queries\) Probe\(ctx context.Context\) \(([^,]+), error\)", src)
+    return signature[1] if signature else None
+
+
+def membership_cases(inputs, suite, *, check_digest=True):
+    """Resolve the one shared query without copying its SQL into a second fixture."""
+    rows = suite["cases"]
+    original = {c["id"]: c for c in inputs}
+    ids = {c["id"] for c in rows}
+    if len(ids) != len(rows) or len(ids) != 82 or ids & original.keys() != {"in-hint"}:
+        raise ValueError("Expected 82 distinct membership cases sharing only in-hint")
+    queries = {c["sql"] for c in inputs}
+    result = {}
+    for row in rows:
+        name = row["id"]
+        if (not re.fullmatch("[a-z][a-z0-9-]*", name) or row["reference"] not in ("ok", "error")
+                or row.get("type", "BOOL") not in ("BOOL", "INT64")
+                or row["memefish"] not in ("ok", "at", "param", "cte")
+                or row["zetajones"] not in ("ok", "at")
+                or row["sqlc"] not in ("at", "[]bool", "[]sql.NullInt64")
+                or ("value" in row and row["value"] not in ("true", "false", "NULL"))):
+            raise ValueError(f"Invalid membership expectation for {name}")
+        if name in original:
+            if "sql" in row:
+                raise ValueError("The shared query must use the original SQL")
+            result[name] = {**original[name], **row}
+            continue
+        if not row["sql"].strip() or row["sql"] in queries:
+            raise ValueError(f"Empty or repeated SQL for {name}")
+        queries.add(row["sql"])
+        result[name] = {"schema": "none", **row, "kind": "query", "types": [row.get("type", "BOOL")]}
+    # Keep the recorded parser results tied to the exact inputs, including
+    # the SQL of the shared row. CI does not require execute_query.
+    if check_digest and reference_digest(suite["parser"], result) != suite["reference_sha256"]:
+        raise ValueError("GoogleSQL references changed. Replay scripts/check_reference.py")
+    return result
+
+
+def reference_digest(parser, cases):
+    rows = sorted([name, c["sql"], c["reference"]] for name, c in cases.items())
+    return digest(json.dumps([parser, rows], separators=(",", ":")).encode())
+
+
+def matches_membership(case, got):
+    if case["sqlc"] == "at":
+        # The CLI prepends the method declaration for analyze and generate.
+        col = case["sql"].index("@") + 1
+        return all(got[stage]["exit"] == 1 and got[stage]["status"] == "error"
+                   and got[stage]["error"].endswith(f'Syntax error: Unexpected "@" [at {line}:{col}]')
+                   for stage, line in (("parse", 1), ("analyze", 2), ("generate", 2)))
+    return (all(got[stage]["status"] == "ok" and got[stage]["exit"] == 0
+                for stage in ("parse", "analyze", "generate"))
+            and got["parse"]["nodes"] == 1 and got["analyze"]["types"] == case["types"]
+            and got["generate"]["preserves_sql"] and got["generate"]["reader"] == case["sqlc"])
+
+
 def compare(tools, output=None):
     spec = (FIXTURES / "cases.json").read_bytes()
     baseline = json.loads((FIXTURES / "expected.json").read_bytes())
@@ -146,10 +208,14 @@ def compare(tools, output=None):
     ids = [c["id"] for c in cases]
     if len(ids) != 22 or len(set(ids)) != 22 or set(ids) != set(baseline["cases"]):
         raise ValueError("Expected 22 distinct cases with matching observations")
+    extra = MEMBERSHIP.read_bytes()
+    members = membership_cases(cases, json.loads(extra))
+    # Also check the original fingerprint for in-hint. Never execute it twice.
+    cases = [c for c in cases if c["id"] not in members] + list(members.values())
     if not tools:
         tools = [(BIN / ("sqlc-" + k), v) for k, v in
                  zip(("release", "main"), baseline["commits"], strict=True)]
-    report = {"suite_sha256": digest(spec), "tools": [], "cases": {}}
+    report = {"suite_sha256": digest(spec), "membership_sha256": digest(extra), "tools": [], "cases": {}}
     changes = 0
     for i, (label, (binary, revision)) in enumerate(zip(("release", "main"), tools, strict=True)):
         exe = Path(binary).resolve(strict=True)
@@ -161,17 +227,21 @@ def compare(tools, output=None):
             with tempfile.TemporaryDirectory() as tmp:
                 directory = Path(tmp)
                 got = probe(exe, case, dataset["schemas"], directory)
-                want = baseline["cases"][name][i]
+                want = baseline["cases"][name][i] if name in baseline["cases"] else None
+                valid = want is None or matches(got, want)
+                if name in members:
+                    valid = valid and matches_membership(case, got)
+                    want = want or case["sqlc"]
                 report["cases"].setdefault(name, {})[label] = got
                 print(label, name, "/".join(r["status"] for r in got.values()))
-                if not matches(got, want):
+                if not valid:
                     print("CHANGED", name, "expected", want, "observed", got)
                     changes += 1
                 elif output and got.get("generate", {}).get("exit") == 0:
                     shutil.copytree(directory / "gen", output / label / name.replace("-", "_"))
         if digest(exe.read_bytes()) != info["sha256"]:
             raise RuntimeError("binary changed during the run")
-    print(f"sqlc: 22 cases x 2 revisions, {changes} changed outcomes")
+    print(f"sqlc: {len(cases)} distinct cases x 2 revisions, {changes} changed outcomes")
     return report, changes
 
 

@@ -54,8 +54,10 @@ func TestParserBoundary(t *testing.T) {
 		}
 	}
 
-	var inputs struct{ Cases []struct{ ID, SQL string } }
+	type input struct{ ID, SQL, Zetajones string }
+	var inputs, membership struct{ Cases []input }
 	readJSON(t, "../../cases/sqlc/cases.json", &inputs)
+	readJSON(t, "../../cases/membership.json", &membership)
 	var report struct {
 		Cases map[string]map[string]struct {
 			Parse struct{ Status, Error string }
@@ -66,6 +68,16 @@ func TestParserBoundary(t *testing.T) {
 	// DESIGN.md, Upstream constraints & workarounds. sqlc parse also converts
 	// the tree. An empty list can be a successful parse of a skipped statement.
 	var failed, skipped, kept int
+	expected := make(map[string]string)
+	for _, c := range membership.Cases {
+		expected[c.ID] = c.Zetajones
+		if c.ID != "in-hint" {
+			inputs.Cases = append(inputs.Cases, c)
+		}
+	}
+	if len(inputs.Cases) != 103 || len(report.Cases) != len(inputs.Cases) {
+		t.Fatal("expected 103 inputs and matching sqlc observations")
+	}
 	for _, c := range inputs.Cases {
 		nodes, err := parser.Parse(t.Context(), strings.NewReader(c.SQL))
 		status, diagnostic := "ok", ""
@@ -94,6 +106,9 @@ func TestParserBoundary(t *testing.T) {
 		}
 		t.Run(c.ID, func(t *testing.T) {
 			checkGraphOption(t, c.ID, c.SQL, nodes, err)
+			if want, ok := expected[c.ID]; ok {
+				checkMembership(t, c.SQL, want, nodes, err)
+			}
 			for _, build := range builds {
 				got := report.Cases[c.ID][build].Parse
 				if got.Status != status || got.Error != diagnostic {
@@ -103,8 +118,50 @@ func TestParserBoundary(t *testing.T) {
 		})
 	}
 	t.Logf("zetajones %s: %d syntax errors, %d statements skipped by sqlc, %d retained", want, failed, skipped, kept)
-	if failed != 8 || skipped != 2 || kept != 12 {
+	if failed != 55 || skipped != 2 || kept != 46 {
 		t.Fatal("unexpected parser comparison, review the fixture outcomes")
+	}
+}
+
+// sqlc retains the original query text even when its converted AST omits
+// details. Inspect the hint owner directly in the upstream syntax tree.
+func checkMembership(t *testing.T, sql, expected string, nodes []ast.Statement, err error) {
+	t.Helper()
+	if expected == "at" {
+		want := fmt.Sprintf(`Syntax error: Unexpected "@" [at 1:%d]`, strings.Index(sql, "@")+1)
+		if err == nil || err.Error() != want {
+			t.Errorf("got %v, want %s", err, want)
+		}
+		return
+	}
+	if expected != "ok" || err != nil || len(nodes) != 1 {
+		t.Fatalf("expected one query, got %d nodes with %v", len(nodes), err)
+	}
+	var visit func(ast.Node)
+	count := 0
+	visit = func(n ast.Node) {
+		switch x := n.(type) {
+		case *ast.InExpression:
+			count++
+			if x.IsNot != strings.Contains(sql, " NOT IN ") {
+				t.Errorf("incorrect IN negation in %s", sql)
+			}
+		case *ast.ExpressionSubquery:
+			if x.Modifier == "EXISTS" {
+				count++
+				if (x.Hint != nil) != strings.Contains(sql, "@{") ||
+					(x.Hint != nil && (len(x.Hint.Entries) != 1 || x.Hint.Pos() != strings.Index(sql, "@{"))) {
+					t.Errorf("expected the hint on the EXISTS subquery in %s", sql)
+				}
+			}
+		}
+		for _, child := range n.Children() {
+			visit(child)
+		}
+	}
+	visit(nodes[0])
+	if count != 1 {
+		t.Errorf("got %d membership predicates in %s", count, sql)
 	}
 }
 
