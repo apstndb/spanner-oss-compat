@@ -1,0 +1,31 @@
+export GOWORK := off
+export GOTOOLCHAIN := go1.27.5
+export PYTHONDONTWRITEBYTECODE := 1
+.PHONY: check tools l0 l1 l2
+
+check:
+	$(MAKE) tools
+	$(MAKE) l0
+	$(MAKE) l1
+	$(MAKE) l2
+
+tools:
+	bash scripts/tools.sh
+
+l0:
+	python3 -m unittest discover -s scripts -v
+	python3 scripts/generate.py
+
+l1:
+	python3 scripts/generate.py verify
+	test "$$(go list -mod=readonly -m -f '{{.Version}}' cloud.google.com/go/spanner)" = v1.96.1
+	test "$$(go -C legacy list -mod=readonly -m -f '{{.Version}}' cloud.google.com/go/spanner)" = v1.76.1
+	test "$$(go list -mod=readonly -m -f '{{.Version}}' github.com/googleapis/go-sql-spanner)" = v1.28.0
+	go mod tidy -diff
+	go -C legacy mod tidy -diff
+	go test -mod=readonly -count=1 -short -v ./...
+	go -C legacy test -mod=readonly -count=1 -short ./...
+
+l2:
+	python3 scripts/generate.py verify
+	bash scripts/emulator.sh
