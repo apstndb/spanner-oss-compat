@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"cloud.google.com/go/spanner"
-	database "cloud.google.com/go/spanner/admin/database/apiv1"
 	"google.golang.org/grpc/codes"
 )
 
@@ -281,13 +281,14 @@ func exercise(t *testing.T, ctx context.Context, c *spanner.Client, tc testcase,
 	return rpc.slots, false
 }
 
-func testYO(t *testing.T, ctx context.Context, admin *database.DatabaseAdminClient) {
+func testYO(t *testing.T, ctx context.Context, server fixture) {
 	calls, rejected := 0, 0
 	for _, tc := range fixtures(t) {
 		t.Run(tc.Case, func(t *testing.T) {
 			// Fresh schemas isolate projection behavior from routing after name reuse.
-			c := client(t, ctx, createDB(t, ctx, admin, tc.Case, ddl(t, tc)))
+			c := client(t, ctx, server.createDB(t, ctx, tc.Case, ddl(t, tc)))
 			slots := map[string]int{}
+			start, prevRejected := calls, rejected
 			for _, scope := range []string{"empty", "all", "prefix", "declared", "with_pk", "missing"} {
 				modes := []string{"original", "direct", "distinct"}
 				if readers[tc.Case].Reduced != nil {
@@ -313,9 +314,12 @@ func testYO(t *testing.T, ctx context.Context, admin *database.DatabaseAdminClie
 					})
 				}
 			}
+			counts := strconv.Itoa(slots["original"])
 			if len(tc.Duplicates) > 0 {
-				t.Logf("AllKeys value slots: original %d, reduced %d", slots["original"], slots["reduced"])
+				counts += " -> " + strconv.Itoa(slots["reduced"])
 			}
+			failed := rejected - prevRejected
+			observe("yo/"+tc.Case, "%d OK, %d rejected, %s slots", calls-start-failed, failed, counts)
 		})
 	}
 	if calls != 218 || rejected != 25 {

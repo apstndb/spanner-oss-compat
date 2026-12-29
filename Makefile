@@ -1,7 +1,7 @@
 export GOWORK := off
 export GOTOOLCHAIN := go1.27.5
 export PYTHONDONTWRITEBYTECODE := 1
-.PHONY: check tools l0 l1 l2
+.PHONY: check tools l0 l1 l2 l3 compare
 
 check:
 	$(MAKE) tools
@@ -29,3 +29,13 @@ l1:
 l2:
 	python3 scripts/generate.py verify
 	bash scripts/emulator.sh
+
+l3:
+	python3 scripts/generate.py verify
+	bash scripts/runtime.sh omni-lts
+	bash scripts/runtime.sh omni-r6
+
+compare:
+	$(MAKE) l2
+	$(MAKE) l3
+	python3 scripts/runtime_report.py

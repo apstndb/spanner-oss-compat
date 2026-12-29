@@ -2,6 +2,7 @@ package checks
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"os"
 	"strings"
@@ -19,7 +20,8 @@ import (
 )
 
 const project = "projects/oss-compat"
-const parent = project + "/instances/compat"
+const emulatorParent = project + "/instances/compat"
+const omniParent = "projects/default/instances/default"
 
 func requireOK(t *testing.T, err error) {
 	t.Helper()
@@ -28,20 +30,69 @@ func requireOK(t *testing.T, err error) {
 	}
 }
 
-// Only the container started by scripts/emulator.sh should serve these clients.
+// Only emit a result after its value and error assertions have passed.
+// scripts/runtime_report.py requires one record per case, even for rejected reads.
+func observe(id, format string, args ...any) {
+	fmt.Printf("COMPAT\t%s\t%s\n", id, fmt.Sprintf(format, args...))
+}
+
+// Only the container started by scripts/runtime.sh should serve these clients.
 // All fixture resources disappear with that container, including the shared
 // Items database used by the separate historical client.
-func TestEmulator(t *testing.T) {
+func TestRuntime(t *testing.T) {
 	if testing.Short() {
-		t.Skip("requires the emulator fixture")
+		t.Skip("requires a local runtime fixture")
 	}
 	host, _, err := net.SplitHostPort(os.Getenv("SPANNER_EMULATOR_HOST"))
 	if err != nil || host != "127.0.0.1" {
-		t.Fatal("use make l2 to run against the local emulator")
+		t.Fatal("use make l2 or make l3 for local runtime tests")
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Minute)
 	defer cancel()
+	var parent string
+	switch os.Getenv("COMPAT_BACKEND") {
+	case "emulator":
+		createEmulatorInstance(t, ctx)
+		parent = emulatorParent
+	case "omni":
+		parent = omniParent
+	default:
+		t.Fatal("use make l2 or make l3 to select a runtime")
+	}
+
+	admin, err := database.NewDatabaseAdminClient(ctx)
+	requireOK(t, err)
+	defer admin.Close()
+	// A fresh single-server Omni already has an instance. ListDatabases
+	// retries transient gRPC failures while the service starts.
+	readyCtx, stop := context.WithTimeout(ctx, 3*time.Minute)
+	defer stop()
+	dbs := admin.ListDatabases(readyCtx, &dbpb.ListDatabasesRequest{Parent: parent})
+	for {
+		existing, err := dbs.Next()
+		if err == iterator.Done {
+			break
+		}
+		requireOK(t, err)
+		t.Logf("Initial database %s state=%s", existing.Name, existing.State)
+		if parent != omniParent || existing.Name != omniParent+"/databases/spanner-info" {
+			t.Fatalf("unexpected pre-existing database %q", existing.Name)
+		}
+	}
+	stop()
+	t.Logf("ListDatabases confirmed a fresh catalog at %s", parent)
+	server := fixture{admin: admin, parent: parent}
+	t.Run("sqlc", func(t *testing.T) {
+		testSQLC(t, ctx, server.createDB(t, ctx, "sqlctest", nil), parent == omniParent)
+	})
+	t.Run("yo", func(t *testing.T) {
+		testYO(t, ctx, server)
+	})
+}
+
+func createEmulatorInstance(t *testing.T, ctx context.Context) {
+	t.Helper()
 	instances, err := instance.NewInstanceAdminClient(ctx)
 	requireOK(t, err)
 	defer instances.Close()
@@ -61,35 +112,36 @@ func TestEmulator(t *testing.T) {
 	t.Log("Emulator ListInstances confirmed a fresh instance catalog")
 	op, err := instances.CreateInstance(ctx, &ipb.CreateInstanceRequest{
 		Parent: project, InstanceId: "compat", Instance: &ipb.Instance{
-			Name: parent, DisplayName: "compat", Config: project + "/instanceConfigs/emulator-config", NodeCount: 1,
+			Name: emulatorParent, DisplayName: "compat", Config: project + "/instanceConfigs/emulator-config", NodeCount: 1,
 		},
 	})
 	requireOK(t, err)
 	_, err = op.Wait(ctx)
 	requireOK(t, err)
-
-	admin, err := database.NewDatabaseAdminClient(ctx)
-	requireOK(t, err)
-	defer admin.Close()
-	t.Run("sqlc", func(t *testing.T) {
-		testSQLC(t, ctx, createDB(t, ctx, admin, "sqlctest", nil))
-	})
-	t.Run("yo", func(t *testing.T) {
-		testYO(t, ctx, admin)
-	})
 }
 
-func createDB(t *testing.T, ctx context.Context, admin *database.DatabaseAdminClient, id string, ddl []string) string {
+type fixture struct {
+	admin  *database.DatabaseAdminClient
+	parent string
+}
+
+func (f fixture) createDB(t *testing.T, ctx context.Context, id string, ddl []string) string {
 	t.Helper()
-	op, err := admin.CreateDatabase(ctx, &dbpb.CreateDatabaseRequest{
-		Parent: parent, CreateStatement: "CREATE DATABASE `" + id + "`",
+	op, err := f.admin.CreateDatabase(ctx, &dbpb.CreateDatabaseRequest{
+		Parent: f.parent, CreateStatement: "CREATE DATABASE `" + id + "`",
 		DatabaseDialect: dbpb.DatabaseDialect_GOOGLE_STANDARD_SQL, ExtraStatements: ddl,
 	})
 	requireOK(t, err)
 	db, err := op.Wait(ctx)
 	requireOK(t, err)
-	if db.Name != parent+"/databases/"+id {
+	if db.Name != f.parent+"/databases/"+id {
 		t.Fatalf("unexpected database %q", db.Name)
+	}
+	// Retain only the database used by the historical client between cases.
+	if id != "items" {
+		t.Cleanup(func() {
+			requireOK(t, f.admin.DropDatabase(ctx, &dbpb.DropDatabaseRequest{Database: db.Name}))
+		})
 	}
 	return db.Name
 }
