@@ -84,17 +84,17 @@ def generate_yo(stage):
 
 def manifest(root):
     paths = [p for rel in OUTPUTS for p in (root / rel).rglob("*")
-             if p.is_file() and p != root / MANIFEST]
-    inputs = [p for p in Path("cases").rglob("*") if p.is_file()]
+             if p.is_file() and p != root / MANIFEST and p.name != ".DS_Store"]
+    inputs = [p for p in Path("cases").rglob("*") if p.is_file() and p.name != ".DS_Store"]
     inputs += [Path("scripts/generate.py"),
                Path("scripts/sqlc_pair.py"), Path("notices/sqlc.txt"), Path("notices/yo.txt")]
     return {"inputs": {str(p): digest(p.read_bytes()) for p in sorted(inputs)},
             "sources": {str(p.relative_to(root)): digest(p.read_bytes()) for p in sorted(paths)}}
 
 
-def verify():
-    saved = json.loads(MANIFEST.read_bytes())
-    if not saved["sources"] or saved != manifest(Path(".")):
+def verify(root=Path(".")):
+    saved = json.loads((root / MANIFEST).read_bytes())
+    if not saved["sources"] or saved != manifest(root):
         raise ValueError("Generated inputs changed or missing. Regenerate with make l0")
     print("Verified", len(saved["sources"]), "generated files")
 

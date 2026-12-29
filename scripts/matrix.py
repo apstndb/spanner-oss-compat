@@ -18,7 +18,9 @@ def matrix():
         "The columns show [static outcomes](sqlc/expected.json) for the [22 inputs](sqlc/cases.json). "
         "A single label applies to both revisions. Paired labels show "
         + " / ".join("`" + ref[:8] + "`" for ref in sqlc["commits"]) + " in that order. "
-        "A dash marks a stage outside the case. See [the runtime checks](../DESIGN.md) for returned values.", "",
+        "A dash marks a stage outside the case. In Generate, `ok` means the tool produced a reader. "
+        "The `unnest-star` and `struct-array` readers still return incorrect values or fail at runtime. "
+        "See [the runtime checks](../DESIGN.md) for details.", "",
         "| Case | Parse | Analyze | Generate |", "| --- | --- | --- | --- |",
     ]
     for name, pair in sqlc["cases"].items():

@@ -1,4 +1,4 @@
-"""Compare actual GoogleSQL parser, analyzer and generator outcomes with the pilot."""
+"""Compare actual GoogleSQL parser, analyzer and generator outcomes with the recorded baseline."""
 
 import argparse
 import hashlib
@@ -20,7 +20,8 @@ def digest(data):
 
 def run(directory, *args, sql=None):
     env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG") if k in os.environ}
-    env.update(GOTOOLCHAIN="local", GOWORK="off", GOPROXY="off", GOMAXPROCS="2")
+    env.update(GOTOOLCHAIN=os.environ.get("GOTOOLCHAIN", "local"), GOWORK="off",
+               GOPROXY="off", GOMAXPROCS="2")
     proc = subprocess.run(args, cwd=directory, env=env, text=True, encoding="utf-8",
                           input=sql, capture_output=True, timeout=45)
     if proc.returncode < 0:
@@ -52,6 +53,15 @@ def column_type(t):
         args = (column_type(a.get("type")) for a in t.get("args", []))
         return name + "<" + ",".join(args) + ">"
     return name
+
+
+def reader_status(src, check_quote):
+    if not re.search(r"func \(q \*Queries\) Probe\(", src):
+        return "missing-method"
+    statement = src.split("const probe = ", 1)[-1].split("\n\n", 1)[0]
+    if check_quote and '"ALL"' in statement:
+        return "string-for-column"
+    return "ok"
 
 
 def probe(exe, case, schemas, directory):
@@ -102,15 +112,11 @@ def probe(exe, case, schemas, directory):
     if r["status"] == "ok":
         files = {p.name: p.read_text(encoding="utf-8") for p in (directory / "gen").glob("*.go")}
         src = files.get("query.sql.go", "")
-        if not re.search(r"func \(q \*Queries\) Probe\(", src):
-            r["status"] = "missing-method"
-        # The pilot masked only the version banner when hashing generated sources.
+        r["status"] = reader_status(src, case.get("check_quote", False))
+        # Normalize only the version banner when hashing generated sources.
         normalized = {k: re.sub(r"^//   sqlc .*$", "//   sqlc CHECK", v, flags=re.M)
                       for k, v in files.items()}
         r["sha256"] = digest(json.dumps(normalized, sort_keys=True).encode())
-        statement = src.split("const probe = ", 1)[-1].split("\n\n", 1)[0]
-        if case.get("check_quote") and '"ALL"' in statement:
-            r["status"] = "string-for-column"
     result["generate"] = r
     return result
 

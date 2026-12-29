@@ -13,6 +13,7 @@ import (
 	dbpb "cloud.google.com/go/spanner/admin/database/apiv1/databasepb"
 	instance "cloud.google.com/go/spanner/admin/instance/apiv1"
 	ipb "cloud.google.com/go/spanner/admin/instance/apiv1/instancepb"
+	"google.golang.org/api/iterator"
 	"google.golang.org/api/option"
 	"google.golang.org/grpc"
 )
@@ -44,6 +45,20 @@ func TestEmulator(t *testing.T) {
 	instances, err := instance.NewInstanceAdminClient(ctx)
 	requireOK(t, err)
 	defer instances.Close()
+
+	// A published Docker port can accept connections before the admin service
+	// is ready. ListInstances retries transient errors in this pinned client.
+	// Only proceed on an empty result from the fresh emulator.
+	readyCtx, stop := context.WithTimeout(ctx, time.Minute)
+	_, err = instances.ListInstances(readyCtx, &ipb.ListInstancesRequest{Parent: project, PageSize: 1}).Next()
+	stop()
+	if err == nil {
+		t.Fatal("expected a fresh emulator with no instances")
+	}
+	if err != iterator.Done {
+		t.Fatalf("emulator readiness check failed: %v", err)
+	}
+	t.Log("Emulator ListInstances confirmed a fresh instance catalog")
 	op, err := instances.CreateInstance(ctx, &ipb.CreateInstanceRequest{
 		Parent: project, InstanceId: "compat", Instance: &ipb.Instance{
 			Name: parent, DisplayName: "compat", Config: project + "/instanceConfigs/emulator-config", NodeCount: 1,

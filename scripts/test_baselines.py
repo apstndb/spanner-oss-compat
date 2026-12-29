@@ -1,11 +1,12 @@
 """Regression checks for the acceptance rules. No database or generators needed."""
 import json
 from pathlib import Path
+import tempfile
 import unittest
 
 from matrix import matrix
-from generate import PROJECTION, YO, validate_projection
-from sqlc_pair import FIXTURES, column_type, digest, matches
+from generate import MANIFEST, PROJECTION, YO, manifest, validate_projection, verify
+from sqlc_pair import FIXTURES, column_type, digest, matches, reader_status
 
 
 class BaselineTests(unittest.TestCase):
@@ -20,6 +21,31 @@ class BaselineTests(unittest.TestCase):
                                                  "error": "missing file"}}, want))
         self.assertFalse(matches({"generate": {"status": "ok", "exit": 0}}, want))
         self.assertFalse(matches({}, want))
+
+    def test_missing_method_precedes_quote_check(self):
+        sql = 'const probe = `SELECT "ALL" FROM T`\n\n'
+        self.assertEqual(reader_status(sql, True), "missing-method")
+        self.assertEqual(reader_status(sql + 'func (q *Queries) Probe() {}', True),
+                         "string-for-column")
+
+    def test_generated_sources_survive_transfer(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            src = root / "gen/main.go"
+            legacy = root / "legacy/gen/client.go"
+            for p in (src, legacy):
+                p.parent.mkdir(parents=True)
+                p.write_text("package compat\n")
+            (root / MANIFEST).write_text(json.dumps(manifest(root)))
+            (src.parent / ".DS_Store").write_bytes(b"ignored")
+            verify(root)
+            src.write_text("package changed\n")
+            with self.assertRaises(ValueError):
+                verify(root)
+            src.write_text("package compat\n")
+            legacy.unlink()
+            with self.assertRaises(ValueError):
+                verify(root)
 
     def test_successful_empty_ast_is_distinct(self):
         skipped = {"parse": {"status": "empty", "nodes": 0, "exit": 0}}

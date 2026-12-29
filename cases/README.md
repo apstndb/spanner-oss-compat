@@ -4,7 +4,7 @@
 
 ## sqlc
 
-The columns show [static outcomes](sqlc/expected.json) for the [22 inputs](sqlc/cases.json). A single label applies to both revisions. Paired labels show `75191a25` / `88419d89` in that order. A dash marks a stage outside the case. See [the runtime checks](../DESIGN.md) for returned values.
+The columns show [static outcomes](sqlc/expected.json) for the [22 inputs](sqlc/cases.json). A single label applies to both revisions. Paired labels show `75191a25` / `88419d89` in that order. A dash marks a stage outside the case. In Generate, `ok` means the tool produced a reader. The `unnest-star` and `struct-array` readers still return incorrect values or fail at runtime. See [the runtime checks](../DESIGN.md) for details.
 
 | Case | Parse | Analyze | Generate |
 | --- | --- | --- | --- |

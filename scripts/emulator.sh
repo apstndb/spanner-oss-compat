@@ -20,22 +20,6 @@ trap 'exit 143' TERM
 endpoint=$(docker port "$id" 9010/tcp)
 [[ "$endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
 export SPANNER_EMULATOR_HOST="$endpoint"
-python3 - <<'PY'
-import os
-import socket
-import time
-
-port = int(os.environ["SPANNER_EMULATOR_HOST"].split(":")[1])
-deadline = time.monotonic() + 60
-while True:
-    try:
-        with socket.create_connection(("127.0.0.1", port), timeout=1):
-            break
-    except OSError:
-        if time.monotonic() >= deadline:
-            raise
-        time.sleep(0.25)
-PY
 # The first suite creates the instance and seeds Items for the legacy reader.
 go test -short=false -count=1 -timeout=7m -mod=readonly -v ./checks
 go -C legacy test -short=false -count=1 -timeout=2m -mod=readonly -v .
