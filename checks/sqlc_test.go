@@ -37,7 +37,7 @@ type sqlCase struct {
 
 const stored = "not-the-column-name"
 
-func testSQLC(t *testing.T, ctx context.Context, name string) {
+func testSQLC(t *testing.T, ctx context.Context, name string, omni bool) {
 	var input struct {
 		Schemas map[string]string
 		Cases   []sqlCase
@@ -45,10 +45,14 @@ func testSQLC(t *testing.T, ctx context.Context, name string) {
 	raw, err := os.ReadFile("../cases/sqlc/cases.json")
 	requireOK(t, err)
 	requireOK(t, json.Unmarshal(raw, &input))
-	db, err := sql.Open("spanner", name)
+	pool, err := sql.Open("spanner", name)
+	requireOK(t, err)
+	defer pool.Close()
+	// The driver's DDL batch is scoped to one connection. Submit the same
+	// ordered setup on each runtime without waiting once per statement.
+	db, err := pool.Conn(ctx)
 	requireOK(t, err)
 	defer db.Close()
-	db.SetMaxOpenConns(1)
 	exec := func(statements ...string) {
 		t.Helper()
 		for _, s := range statements {
@@ -61,7 +65,7 @@ func testSQLC(t *testing.T, ctx context.Context, name string) {
 		}
 	}
 	exec("ALTER DATABASE sqlctest SET OPTIONS (default_sequence_kind='bit_reversed_positive')",
-		input.Schemas["reserved"], input.Schemas["t"],
+		"START BATCH DDL", input.Schemas["reserved"], input.Schemas["t"],
 		"CREATE TABLE Owners(Id INT64 NOT NULL) PRIMARY KEY(Id)",
 		"CREATE TABLE Events(Id INT64 NOT NULL, Seq INT64 NOT NULL) PRIMARY KEY(Id, Seq), INTERLEAVE IN Owners",
 		"CREATE TABLE P(Id INT64 NOT NULL) PRIMARY KEY(Id)",
@@ -70,6 +74,7 @@ func testSQLC(t *testing.T, ctx context.Context, name string) {
 		"CREATE TABLE app.P(Id INT64 NOT NULL) PRIMARY KEY(Id)",
 		"CREATE TABLE app.C(Id INT64 NOT NULL, Seq INT64 NOT NULL) PRIMARY KEY(Id, Seq), INTERLEAVE IN PARENT app.P")
 	exec(strings.Split(input.Schemas["graph"], ";")...)
+	var applied []string
 	queries := 0
 	for _, tc := range input.Cases {
 		if tc.Kind == "ddl" {
@@ -82,8 +87,14 @@ func testSQLC(t *testing.T, ctx context.Context, name string) {
 			if tc.ID == "drop-stamp-update" {
 				exec("ALTER TABLE T DROP COLUMN Stamp")
 			}
-			t.Log("DDL accepted:", tc.ID)
+			applied = append(applied, tc.ID)
 		}
+	}
+	if _, err := db.ExecContext(ctx, "RUN BATCH"); err != nil {
+		t.Fatalf("ordered DDL batch including %v: %v", applied, err)
+	}
+	for _, id := range applied {
+		observe("ddl/"+id, "applied")
 	}
 	exec("INSERT INTO QuoteTest (K, `ALL`) VALUES (1, 'not-the-column-name')",
 		"INSERT INTO T (Id,S) VALUES (1,'sample')", "INSERT INTO Person (id) VALUES (1)",
@@ -107,7 +118,7 @@ func testSQLC(t *testing.T, ctx context.Context, name string) {
 			continue
 		}
 		queries++
-		t.Run("native/"+tc.ID, func(t *testing.T) { nativeQuery(t, ctx, c, tc, id) })
+		t.Run("native/"+tc.ID, func(t *testing.T) { nativeQuery(t, ctx, c, tc, id, omni) })
 	}
 	if len(input.Cases) != 22 || queries != 15 {
 		t.Fatal("expected seven DDL and fifteen query cases")
@@ -117,7 +128,7 @@ func testSQLC(t *testing.T, ctx context.Context, name string) {
 	})
 }
 
-func nativeQuery(t *testing.T, ctx context.Context, c *spanner.Client, tc sqlCase, id int64) {
+func nativeQuery(t *testing.T, ctx context.Context, c *spanner.Client, tc sqlCase, id int64, omni bool) {
 	stmt := spanner.Statement{SQL: tc.SQL}
 	if tc.ID == "by-id" {
 		stmt.Params = map[string]any{"id": id}
@@ -129,10 +140,11 @@ func nativeQuery(t *testing.T, ctx context.Context, c *spanner.Client, tc sqlCas
 		records = append(records, r)
 		return nil
 	})
-	if tc.ID == "pipe" {
+	if tc.ID == "pipe" && !omni {
 		if spanner.ErrCode(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "Pipe query syntax not supported") || len(records) != 0 {
 			t.Fatalf("expected emulator pipe rejection, got %v", err)
 		}
+		observe("native/"+tc.ID, "%s (pipe syntax)", spanner.ErrCode(err))
 		return
 	}
 	requireOK(t, err)
@@ -226,7 +238,7 @@ func nativeQuery(t *testing.T, ctx context.Context, c *spanner.Client, tc sqlCas
 		if k != id || v != "sample" {
 			t.Fatal("wrong native identity row")
 		}
-	case "alias", "one", "function-hint", "graph-table":
+	case "alias", "one", "function-hint", "graph-table", "pipe":
 		var x int64
 		requireOK(t, r.Columns(&x))
 		if x != 1 {
@@ -235,12 +247,13 @@ func nativeQuery(t *testing.T, ctx context.Context, c *spanner.Client, tc sqlCas
 	default:
 		t.Fatalf("no value check for %s", tc.ID)
 	}
+	observe("native/"+tc.ID, "rows=%d, columns=%d", len(records), r.Size())
 }
 
 // See DESIGN.md, Upstream constraints & workarounds, sqlc.
 // Known defects are version-specific observations. A silent change in either
 // direction must fail, including a fix that deserves a new baseline.
-func generated(t *testing.T, ctx context.Context, db *sql.DB, id, nullID int64) {
+func generated(t *testing.T, ctx context.Context, db *sql.Conn, id, nullID int64) {
 	t.Run("alias", func(t *testing.T) {
 		for _, run := range []func(context.Context) (int64, error){rAlias.New(db).Probe, mAlias.New(db).Probe} {
 			got, err := run(ctx)
@@ -249,6 +262,7 @@ func generated(t *testing.T, ctx context.Context, db *sql.DB, id, nullID int64) 
 				t.Fatalf("got %d", got)
 			}
 		}
+		observe("generated/alias", "1 / 1")
 	})
 	t.Run("by-id", func(t *testing.T) {
 		for key, value := range map[int64]sql.NullString{id: {String: "sample", Valid: true}, nullID: {}} {
@@ -261,6 +275,7 @@ func generated(t *testing.T, ctx context.Context, db *sql.DB, id, nullID int64) 
 				t.Fatalf("wrong identity reads %v %v", old, tip)
 			}
 		}
+		observe("generated/by-id", "string and NULL / string and NULL")
 	})
 	t.Run("reserved-star", func(t *testing.T) {
 		old, err := rStar.New(db).Probe(ctx)
@@ -271,6 +286,7 @@ func generated(t *testing.T, ctx context.Context, db *sql.DB, id, nullID int64) 
 			old[0].ALL != (sql.NullString{String: "ALL", Valid: true}) || tip[0].ALL != (sql.NullString{String: stored, Valid: true}) {
 			t.Fatalf("expected the literal on release and stored value on main: %v %v", old, tip)
 		}
+		observe("generated/reserved-star", "literal ALL / stored value")
 	})
 	t.Run("reserved-explicit", func(t *testing.T) {
 		old, err := rExplicit.New(db).Probe(ctx)
@@ -281,6 +297,7 @@ func generated(t *testing.T, ctx context.Context, db *sql.DB, id, nullID int64) 
 		if len(old) != 1 || len(tip) != 1 || old[0].K != 1 || tip[0].K != 1 || old[0].ALL != want || tip[0].ALL != want {
 			t.Fatalf("explicit reads %v %v", old, tip)
 		}
+		observe("generated/reserved-explicit", "stored value / stored value")
 	})
 	t.Run("catalog-star", func(t *testing.T) {
 		old, err := rCatalog.New(db).Probe(ctx)
@@ -292,6 +309,7 @@ func generated(t *testing.T, ctx context.Context, db *sql.DB, id, nullID int64) 
 		if len(tip) != 1 || !tip[0].ALL || tip[0].CHANGESTREAMNAME != "TrackT" {
 			t.Fatalf("wrong stream %v", tip)
 		}
+		observe("generated/catalog-star", "bool conversion error / true")
 	})
 	t.Run("unnest-star", func(t *testing.T) {
 		old, err := rUnnest.New(db).Probe(ctx)
@@ -303,6 +321,7 @@ func generated(t *testing.T, ctx context.Context, db *sql.DB, id, nullID int64) 
 		if err == nil || !strings.Contains(err.Error(), "Unrecognized name: `unnest`") || len(tip) != 0 {
 			t.Fatalf("expected unknown identifier, got %v %v", tip, err)
 		}
+		observe("generated/unnest-star", "two unnest literals / unknown identifier")
 	})
 	t.Run("struct-array", func(t *testing.T) {
 		// Both readers use database/sql. The native control above decodes a
@@ -313,5 +332,6 @@ func generated(t *testing.T, ctx context.Context, db *sql.DB, id, nullID int64) 
 				t.Fatalf("unexpected driver result %v %v", got, err)
 			}
 		}
+		observe("generated/struct-array", "driver error / driver error")
 	})
 }
