@@ -1,0 +1,10 @@
+{
+  "original": {
+    "manifest": "c0b60912c3e5f05371b788fda2e6ad1dbefa60208d8a761e6fc4ce7be0f44753",
+    "harness": "4ba95059fb91e7f3f0283d99484ef06b125d399d8ecd6f8601808c89c1c64e26"
+  },
+  "expanded": {
+    "manifest": "13d3f3d1d308ee822ae28c1b85dacba2ea393341a7d1b7f7ddabee5c58f4cbc4",
+    "harness": "9a05e01b1277bb46ca390f586fbc8c508ffa858bcdc29199fc950721b7bbd8ac"
+  }
+}

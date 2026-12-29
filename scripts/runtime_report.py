@@ -19,11 +19,13 @@ SCOPES = ("all", "prefix", "declared", "missing")
 def expected():
     inputs = json.loads(Path("cases/sqlc/cases.json").read_bytes())
     static = json.loads(Path("cases/sqlc/expected.json").read_bytes())
+    members = json.loads(Path("cases/membership.json").read_bytes())
     readers = json.loads(Path("cases/yo/readers.json").read_bytes())
     return [
         *[("ddl/" if c["kind"] == "ddl" else "native/") + c["id"] for c in inputs["cases"]],
         *["generated/" + name for name, pair in static["cases"].items()
           if all(side.get("generate", {}).get("exit") == 0 for side in pair)],
+        *["membership/" + tc["id"] for tc in members["cases"] if "value" in tc],
         *["yo/" + tc["case"] for tc in readers],
         *[f"legacy/multiplexed={flag}/{scope}" for flag in ("unset", "false", "true") for scope in SCOPES],
     ]

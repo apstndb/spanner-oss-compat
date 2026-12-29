@@ -8,7 +8,9 @@ from runtime_report import IMAGES, SCOPES, collect, compare, expected, harness_d
 class RuntimeReportTests(unittest.TestCase):
     def test_complete_and_unique_results(self):
         names = expected()
-        self.assertEqual(len(set(names)), 22 + 7 + 10 + 12)
+        self.assertEqual(len(set(names)), 22 + 7 + 12 + 10 + 12)
+        self.assertIn("membership/not-in-null-none", names)
+        self.assertIn("membership/in-null-type", names)
         lines = [f"COMPAT\t{name}\tvalue\n" for name in names]
         self.assertEqual(list(collect(["PASS\n", *lines])), names)
         for bad in [lines[:-1], lines + lines[:1], lines + ["COMPAT\textra\tbad\n"]]:

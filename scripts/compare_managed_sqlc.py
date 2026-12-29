@@ -6,15 +6,21 @@ import generate
 import runtime_report as runtime
 
 SNAPSHOT = Path("evidence/sqlc-20261229/managed.json")
+REPLAY = SNAPSHOT.with_name("local-replay.json")
 
 
 def compare(snapshot, reports):
     # Reuse the normal checks for report coverage, image pins and source identity.
     runtime.compare(reports)
-    if (snapshot["target"] != "managed-google-sql"
-            or snapshot["manifest"] != runtime.manifest_digest()
-            or snapshot["local_harness"] != runtime.harness_digest()):
-        raise ValueError("Managed comparison requires the original inputs and local harness")
+    # The saved 22 inputs predate membership. Pin both sides of this
+    # specific replay rather than changing the archived run or accepting
+    # arbitrary supersets of the generated sources.
+    pins = json.loads(REPLAY.read_bytes())
+    original = {"manifest": snapshot["manifest"], "harness": snapshot["local_harness"]}
+    local = {"manifest": runtime.manifest_digest(), "harness": runtime.harness_digest()}
+    if (snapshot["target"] != "managed-google-sql" or original != pins["original"]
+            or local != pins["expanded"]):
+        raise ValueError("Managed comparison requires the pinned snapshot and local replay")
 
     keys = [k for k in runtime.expected() if k.startswith(("ddl/", "native/", "generated/"))]
     saved = snapshot["results"]
@@ -23,7 +29,7 @@ def compare(snapshot, reports):
 
     rows = [
         "## sqlc comparison", "",
-        "The managed column is a saved observation. Generated pairs show release / pinned main.", "",
+        "The managed column covers the original 22 inputs only. Generated pairs show release / pinned main.", "",
         "| Case | Managed " + snapshot["date_utc"] + " | Emulator | Omni LTS | Omni r6 |",
         "| --- | --- | --- | --- | --- |",
     ]

@@ -49,7 +49,7 @@ To isolate the next stage, we rebuilt both sqlc revisions with a local Go overla
 
 ## Compare with the saved results
 
-Run this comparison from a checkout that contains this snapshot and its matching sources. Because the checked fingerprints cover the shared harness and all generated inputs (including yo), even a yo-only change can make a newer checkout unsuitable for replaying this dated comparison.
+The [local replay](local-replay.json) pins the original manifest and harness alongside the expanded local suite. When updating these pins, we compared the generated outputs against [the previous suite](https://github.com/apstndb/spanner-oss-compat/tree/dffccff9fc40418a3c7b1a480156b5ba443359fd). All 72 original generated files and notices matched byte for byte. The managed comparison still covers only the original 22 inputs and seven generated reader pairs. It excludes the new membership controls. The fingerprints cover the shared harness and generation inputs, including all of `cases/`. Changes to yo fixtures, `cases/parser.json` or the generated `cases/README.md` also require a new comparison before updating the pins.
 
 Run these commands from the repository root after the [prerequisites](../../README.md#run-locally). L0 includes the [direct parser check](../../probes/zetajones/parser_test.go), and the offline comparison reads [29 saved outcomes](managed.json) alongside the three fresh L2/L3 reports while checking the generated source manifest and local harness hashes. The second pass above was a separate cross-check, and this offline comparison reads normalized results only. No command here contacts a managed database.
 

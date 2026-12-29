@@ -3,13 +3,14 @@ import json
 import unittest
 from unittest.mock import patch
 
-from compare_managed_sqlc import SNAPSHOT, compare
+from compare_managed_sqlc import REPLAY, SNAPSHOT, compare
 import runtime_report as runtime
 
 
 class ManagedSQLCTests(unittest.TestCase):
     def setUp(self):
         self.saved = json.loads(SNAPSHOT.read_bytes())
+        local = json.loads(REPLAY.read_bytes())["expanded"]
         self.reports = []
         for target, image in runtime.IMAGES.items():
             results = dict.fromkeys(runtime.expected(), "same")
@@ -20,9 +21,9 @@ class ManagedSQLCTests(unittest.TestCase):
                     for scope in runtime.SCOPES:
                         results[f"legacy/multiplexed={mode}/{scope}"] = "other"
             self.reports.append({"target": target, "image": image, "results": results,
-                                 "harness": self.saved["local_harness"], "manifest": self.saved["manifest"]})
-        for name, field in [("manifest_digest", "manifest"), ("harness_digest", "local_harness")]:
-            guard = patch.object(runtime, name, return_value=self.saved[field])
+                                 "harness": local["harness"], "manifest": local["manifest"]})
+        for name, field in [("manifest_digest", "manifest"), ("harness_digest", "harness")]:
+            guard = patch.object(runtime, name, return_value=local[field])
             guard.start()
             self.addCleanup(guard.stop)
 
@@ -31,6 +32,14 @@ class ManagedSQLCTests(unittest.TestCase):
         self.assertEqual(table.count("| `"), 29)
         self.assertIn("`native/pipe` | rows=1, columns=1 | InvalidArgument (pipe syntax)", table)
         self.assertNotIn("yo/", table)
+        self.assertNotIn("membership/", table)
+
+    def test_matching_but_unreviewed_local_reports(self):
+        for field in ("manifest", "harness"):
+            with self.subTest(field=field), patch.object(runtime, field + "_digest", return_value="other"):
+                reports = [{**r, field: "other"} for r in self.reports]
+                with self.assertRaisesRegex(ValueError, "pinned snapshot"):
+                    compare(self.saved, reports)
 
     def test_stale_or_incomplete_snapshot(self):
         for field in ["target", "manifest", "local_harness"]:

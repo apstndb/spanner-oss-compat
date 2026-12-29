@@ -24,6 +24,8 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: |
             scripts/tools.sh
+            probes/memefish/*.sum
+            probes/zetajones/go.sum
             cases/sqlc/expected.json
       - run: make tools
       - run: make l0
