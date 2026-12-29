@@ -15,6 +15,7 @@ tools:
 l0:
 	python3 -m unittest discover -s scripts -v
 	python3 scripts/generate.py
+	go -C probes/zetajones test -mod=readonly -count=1 -v .
 
 l1:
 	python3 scripts/generate.py verify

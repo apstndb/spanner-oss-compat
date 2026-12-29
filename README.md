@@ -31,6 +31,8 @@ The [case index](cases/README.md) lists the outcomes by stage and the columns re
 - **[sqlc](cases/sqlc/cases.json)** checks 22 cases against [v1.32.0](https://github.com/sqlc-dev/sqlc/commit/75191a250b5f7726179b8144639913b2daaa6da7) and a [pinned main snapshot](https://github.com/sqlc-dev/sqlc/commit/88419d897d20ccbe733ba3c5222ef7d3a1ee836d). Both accept the [identity example](https://github.com/sqlc-dev/sqlc/issues/1505#issuecomment-5334556915). Seven queries per revision produce Go readers. The main snapshot fixes the reserved-column `ALL` example. Both revisions still mishandle `SELECT *` over the two-field `UNNEST` fixture.
 - **[yo #206](https://github.com/cloudspannerecosystem/yo/issues/206)** covers [ten generated readers](cases/yo/readers.json) from v0.11.0 and four v0.7.0 reads per session setting (environment variable unset, false, or true) on each runtime. Three readers request a column twice. On raw rows with a repeated column name, positional decoding succeeds, and both by-name lookup of the repeated column and struct decoding fail. Removing the repeated name in a comparison package preserves the decoded values and reduces the number of returned slots.
 
+The [managed Spanner comparison](evidence/sqlc-20261229/README.md) checks the same 22 sqlc inputs. Both Omni images matched managed Spanner across the original statements and generated readers. To compare the three local reports against the saved observations, run `python3 scripts/compare_managed_sqlc.py` after `make compare`.
+
 Two runtime differences stand out.
 
 - **Native SQL.** Both Omni images execute `SELECT 1 AS x |> SELECT x` and the Emulator rejects it. Both `sqlc` builds return an empty parse result for this input.
